@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Пульс 112 — Анализ доездов СМП</title>
+    <style>
+        /* ── Reset & Base ── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0b0d11;
+            color: #e8edf5;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #171b24;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3d4b66;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5b6e8f;
+        }
+
+        /* ── Layout ── */
+        .container {
+            max-width: 1360px;
+            margin: 0 auto;
+        }
+
+        /* ── Header ── */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 32px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #1e2633;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: #e63946;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 20px;
+            color: #fff;
+            box-shadow: 0 0 0 1px rgba(230, 57, 70, 0.3), 0 4px 16px rgba(230, 57, 70, 0.15);
+        }
+
+        .header-title h1 {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            color: #f0f4fc;
+        }
+
+        .header-title .sub {
+            font-size: 14px;
+            font-weight: 400;
+            color: #8899b4;
+            letter-spacing: 0.2px;
+        }
+
+        .header-badge {
+            background: #1e2633;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #b8c7e0;
+            border: 1px solid #2a3442;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-badge .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #43b581;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ── Tabs ── */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            background: #131823;
+            padding: 4px;
+            border-radius: 14px;
+            border: 1px solid #1e2633;
+        }
+
+        .tab-btn {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: #7e8fa8;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            letter-spacing: 0.2px;
+        }
+
+        .tab-btn:hover {
+            color: #d0dbea;
+            background: #1e2633;
+        }
+
+        .tab-btn.active {
+            background: #2a3448;
+            color: #f0f4fc;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .tab-btn .date-num {
+            font-weight: 600;
+        }
+
+        /* ── Tab content ── */
+        .tab-pane {
+            display: none;
+            animation: fadeUp 0.35s ease;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Stats Grid ── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: #131823;
+            border: 1px solid #1e2633;
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+
+        .stat-card .label {
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6d7e99;
+            margin-bottom: 4px;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 600;
+            color: #f0f4fc;
+            line-height: 1.2;
+        }
+
+        .stat-card .value .small {
+            font-size: 16px;
+            font-weight: 400;
+            color: #8899b4;
+            margin-left: 6px;
+        }
+
+        .stat-card .sub-info {
+            font-size: 13px;
+            color: #8899b4;
+            margin-top: 2px;
+        }
+
+        .stat-card.accent-red .value { color: #f87171; }
+        .stat-card.accent-green .value { color: #6fcf97; }
+        .stat-card.accent-orange .value { color: #fbbf24; }
+        .stat-card.accent-blue .value { color: #60a5fa; }
+        .stat-card.accent-purple .value { color: #a78bfa; }
+        .stat-card.accent-cyan .value { color: #22d3ee; }
+
+        /* ── Section Headers ── */
+        .section-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #f0f4fc;
+            margin: 28px 0 14px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title .badge {
+            font-size: 12px;
+            font-weight: 500;
+            background: #1e2633;
+            color: #8899b4;
+            padding: 2px 12px;
+            border-radius: 30px;
+        }
+
+        .section-title .badge.danger {
+            background: rgba(230, 57, 70, 0.15);
+            color: #f87171;
+        }
+
+        .section-title .badge.success {
+            background: rgba(111, 207, 151, 0.15);
+            color: #6fcf97;
+        }
+
+        /* ── Tables ── */
+        .table-wrap {
+            background: #131823;
+            border: 1px solid #1e2633;
+            border-radius: 14px;
+            overflow-x: auto;
+            margin-bottom: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 480px;
+        }
+
+        thead {
+            background: #0f141e;
+            border-bottom: 1px solid #1e2633;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 500;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #6d7e99;
+        }
+
+        td {
+            padding: 11px 16px;
+            border-bottom: 1px solid #181f2b;
+            color: #d8e0ec;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: #1a212e;
+        }
+
+        .rank-num {
+            display: inline-block;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #1e2633;
+            text-align: center;
+            line-height: 26px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #b8c7e0;
+        }
+
+        .rank-num.top1 { background: #e63946; color: #fff; }
+        .rank-num.top2 { background: #d97706; color: #fff; }
+        .rank-num.top3 { background: #b45309; color: #fff; }
+
+        .rank-num.good1 { background: #10b981; color: #fff; }
+        .rank-num.good2 { background: #34d399; color: #fff; }
+        .rank-num.good3 { background: #6ee7b7; color: #0b0d11; }
+
+        .substation-name {
+            font-weight: 500;
+            color: #f0f4fc;
+        }
+        .substation-id {
+            color: #6d7e99;
+            font-size: 13px;
+            margin-left: 6px;
+        }
+
+        .pct-badge {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .pct-badge.high {
+            background: rgba(230, 57, 70, 0.18);
+            color: #f87171;
+        }
+        .pct-badge.medium {
+            background: rgba(251, 191, 36, 0.15);
+            color: #fbbf24;
+        }
+        .pct-badge.low {
+            background: rgba(111, 207, 151, 0.12);
+            color: #6fcf97;
+        }
+
+        .edit-stat {
+            color: #8899b4;
+            font-size: 13px;
+        }
+
+        /* ── Footer ── */
+        .footer {
+            margin-top: 40px;
+            padding-top: 16px;
+            border-top: 1px solid #1e2633;
+            font-size: 13px;
+            color: #4d5f7a;
+            text-align: center;
+            letter-spacing: 0.2px;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 700px) {
+            body { padding: 14px; }
+            .header-title h1 { font-size: 18px; }
+            .header-badge { font-size: 12px; padding: 6px 14px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .stat-card .value { font-size: 22px; }
+            .tab-btn { padding: 8px 14px; font-size: 13px; }
+            table { font-size: 13px; min-width: 400px; }
+            th, td { padding: 8px 12px; }
+        }
+
+        @media (max-width: 440px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .stat-card { padding: 12px 14px; }
+            .stat-card .value { font-size: 20px; }
+            .header { flex-direction: column; align-items: flex-start; }
+            .header-badge { align-self: flex-start; }
+        }
+
+        .text-muted { color: #6d7e99; }
+        .text-danger { color: #f87171; }
+        .fw-600 { font-weight: 600; }
+        .mt-8 { margin-top: 8px; }
+        .mb-8 { margin-bottom: 8px; }
+        .gap-4 { gap: 4px; }
+        .flex { display: flex; }
+        .flex-center { align-items: center; }
+        .flex-between { justify-content: space-between; }
+        .flex-wrap { flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ═══ HEADER ═══ -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo-icon">112</div>
+            <div class="header-title">
+                <h1>Ситуационный Центр «Пульс 112»</h1>
+                <div class="sub">Анализ доездов экстренных вызовов СМП &bull; 15–19 июня 2026</div>
+            </div>
+        </div>
+        <div class="header-badge">
+            <span class="dot"></span>
+            Данные актуальны на&nbsp;<strong>22.06.2026</strong>
+        </div>
+    </header>
+
+    <!-- ═══ TABS ═══ -->
+    <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-day="15" role="tab"><span class="date-num">15</span> июня</button>
+        <button class="tab-btn" data-day="16" role="tab"><span class="date-num">16</span> июня</button>
+        <button class="tab-btn" data-day="17" role="tab"><span class="date-num">17</span> июня</button>
+        <button class="tab-btn" data-day="18" role="tab"><span class="date-num">18</span> июня</button>
+        <button class="tab-btn" data-day="19" role="tab"><span class="date-num">19</span> июня</button>
+    </div>
+
+    <!-- ═══ TAB PANELS ═══ -->
+
+    <!-- 15 июня -->
+    <div class="tab-pane active" id="day-15" role="tabpanel">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="label">Всего вызовов</div><div class="value">3 277</div></div>
+            <div class="stat-card accent-green"><div class="label">Доезд до 20 мин</div><div class="value">2 778 <span class="small">84,8%</span></div></div>
+            <div class="stat-card accent-red"><div class="label">Доезд более 20 мин</div><div class="value">499 <span class="small">15,2%</span></div></div>
+            <div class="stat-card accent-orange"><div class="label">Макс. время доезда</div><div class="value">77 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-blue"><div class="label">Среднее время доезда</div><div class="value">15 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-cyan"><div class="label">С редактированием</div><div class="value">678 <span class="small">20,7%</span></div></div>
+        </div>
+
+        <div class="section-title">🏥 Рейтинг подстанций (худшие) <span class="badge danger">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num top1">1</span></td><td><span class="substation-name">Наро-Фоминская</span><span class="substation-id">№2</span></td><td>33</td><td><span class="pct-badge high">48,53%</span></td></tr>
+                    <tr><td><span class="rank-num top2">2</span></td><td><span class="substation-name">Крюковская</span><span class="substation-id">№33</span></td><td>15</td><td><span class="pct-badge high">44,12%</span></td></tr>
+                    <tr><td><span class="rank-num top3">3</span></td><td><span class="substation-name">Клинская</span><span class="substation-id">№30</span></td><td>28</td><td><span class="pct-badge high">41,79%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Домодедовская</span><span class="substation-id">№111</span></td><td>31</td><td><span class="pct-badge high">40,26%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Волоколамская</span><span class="substation-id">№32</span></td><td>15</td><td><span class="pct-badge high">37,5%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section-title">🏆 Рейтинг лучших подстанций <span class="badge success">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num good1">1</span></td><td><span class="substation-name">Нахабинская</span><span class="substation-id">№22</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good2">2</span></td><td><span class="substation-name">Воскресенская</span><span class="substation-id">№91</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good3">3</span></td><td><span class="substation-name">Рузская</span><span class="substation-id">№3</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Орехово-Зуевская</span><span class="substation-id">№74</span></td><td>1</td><td><span class="pct-badge low">1,75%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Электростальская</span><span class="substation-id">№72</span></td><td>1</td><td><span class="pct-badge low">2,33%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 16 июня -->
+    <div class="tab-pane" id="day-16" role="tabpanel">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="label">Всего вызовов</div><div class="value">3 028</div></div>
+            <div class="stat-card accent-green"><div class="label">Доезд до 20 мин</div><div class="value">2 589 <span class="small">86%</span></div></div>
+            <div class="stat-card accent-red"><div class="label">Доезд более 20 мин</div><div class="value">439 <span class="small">14%</span></div></div>
+            <div class="stat-card accent-orange"><div class="label">Макс. время доезда</div><div class="value">424 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-blue"><div class="label">Среднее время доезда</div><div class="value">15 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-cyan"><div class="label">С редактированием</div><div class="value">644 <span class="small">21,3%</span></div></div>
+        </div>
+
+        <div class="section-title">🏥 Рейтинг подстанций (худшие) <span class="badge danger">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num top1">1</span></td><td><span class="substation-name">Можайская</span><span class="substation-id">№4</span></td><td>22</td><td><span class="pct-badge high">55%</span></td></tr>
+                    <tr><td><span class="rank-num top2">2</span></td><td><span class="substation-name">Домодедовская</span><span class="substation-id">№111</span></td><td>57</td><td><span class="pct-badge high">54,29%</span></td></tr>
+                    <tr><td><span class="rank-num top3">3</span></td><td><span class="substation-name">Краснознаменская</span><span class="substation-id">№7</span></td><td>9</td><td><span class="pct-badge high">52,94%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Чеховская</span><span class="substation-id">№112</span></td><td>29</td><td><span class="pct-badge high">42,65%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Мытищинская</span><span class="substation-id">№43</span></td><td>54</td><td><span class="pct-badge high">41,54%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section-title">🏆 Рейтинг лучших подстанций <span class="badge success">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num good1">1</span></td><td><span class="substation-name">Химкинская</span><span class="substation-id">№21</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good2">2</span></td><td><span class="substation-name">Долгопрудненская</span><span class="substation-id">№20</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good3">3</span></td><td><span class="substation-name">Реутовская</span><span class="substation-id">№82</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Железнодорожная</span><span class="substation-id">№81</span></td><td>1</td><td><span class="pct-badge low">1,56%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Жуковская</span><span class="substation-id">№92</span></td><td>1</td><td><span class="pct-badge low">1,61%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 17 июня -->
+    <div class="tab-pane" id="day-17" role="tabpanel">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="label">Всего вызовов</div><div class="value">2 935</div></div>
+            <div class="stat-card accent-green"><div class="label">Доезд до 20 мин</div><div class="value">2 484 <span class="small">85%</span></div></div>
+            <div class="stat-card accent-red"><div class="label">Доезд более 20 мин</div><div class="value">451 <span class="small">15%</span></div></div>
+            <div class="stat-card accent-orange"><div class="label">Макс. время доезда</div><div class="value">85 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-blue"><div class="label">Среднее время доезда</div><div class="value">16 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-cyan"><div class="label">С редактированием</div><div class="value">623 <span class="small">21,2%</span></div></div>
+        </div>
+
+        <div class="section-title">🏥 Рейтинг подстанций (худшие) <span class="badge danger">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num top1">1</span></td><td><span class="substation-name">Волоколамская</span><span class="substation-id">№32</span></td><td>23</td><td><span class="pct-badge high">58,97%</span></td></tr>
+                    <tr><td><span class="rank-num top2">2</span></td><td><span class="substation-name">Домодедовская</span><span class="substation-id">№111</span></td><td>41</td><td><span class="pct-badge high">56,94%</span></td></tr>
+                    <tr><td><span class="rank-num top3">3</span></td><td><span class="substation-name">Крюковская</span><span class="substation-id">№33</span></td><td>13</td><td><span class="pct-badge high">41,94%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Шатурская</span><span class="substation-id">№62</span></td><td>10</td><td><span class="pct-badge high">37,04%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Наро-Фоминская</span><span class="substation-id">№2</span></td><td>18</td><td><span class="pct-badge high">34,62%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section-title">🏆 Рейтинг лучших подстанций <span class="badge success">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num good1">1</span></td><td><span class="substation-name">Куровская</span><span class="substation-id">№76</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good2">2</span></td><td><span class="substation-name">Химкинская</span><span class="substation-id">№21</span></td><td>1</td><td><span class="pct-badge low">1,45%</span></td></tr>
+                    <tr><td><span class="rank-num good3">3</span></td><td><span class="substation-name">Орехово-Зуевская</span><span class="substation-id">№74</span></td><td>1</td><td><span class="pct-badge low">2%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Раменская</span><span class="substation-id">№90</span></td><td>2</td><td><span class="pct-badge low">2,11%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Серпуховская</span><span class="substation-id">№100</span></td><td>2</td><td><span class="pct-badge low">2,67%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 18 июня -->
+    <div class="tab-pane" id="day-18" role="tabpanel">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="label">Всего вызовов</div><div class="value">3 140</div></div>
+            <div class="stat-card accent-green"><div class="label">Доезд до 20 мин</div><div class="value">2 715 <span class="small">86,5%</span></div></div>
+            <div class="stat-card accent-red"><div class="label">Доезд более 20 мин</div><div class="value">425 <span class="small">13,5%</span></div></div>
+            <div class="stat-card accent-orange"><div class="label">Макс. время доезда</div><div class="value">84 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-blue"><div class="label">Среднее время доезда</div><div class="value">15 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-cyan"><div class="label">С редактированием</div><div class="value">637 <span class="small">20,3%</span></div></div>
+        </div>
+
+        <div class="section-title">🏥 Рейтинг подстанций (худшие) <span class="badge danger">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num top1">1</span></td><td><span class="substation-name">Наро-Фоминская</span><span class="substation-id">№2</span></td><td>33</td><td><span class="pct-badge high">48,53%</span></td></tr>
+                    <tr><td><span class="rank-num top2">2</span></td><td><span class="substation-name">Солнечногорская</span><span class="substation-id">№31</span></td><td>25</td><td><span class="pct-badge high">44,64%</span></td></tr>
+                    <tr><td><span class="rank-num top3">3</span></td><td><span class="substation-name">Волоколамская</span><span class="substation-id">№32</span></td><td>15</td><td><span class="pct-badge high">40,54%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Крюковская</span><span class="substation-id">№33</span></td><td>11</td><td><span class="pct-badge high">37,93%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Домодедовская</span><span class="substation-id">№111</span></td><td>29</td><td><span class="pct-badge high">37,18%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section-title">🏆 Рейтинг лучших подстанций <span class="badge success">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num good1">1</span></td><td><span class="substation-name">Рузская</span><span class="substation-id">№3</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good2">2</span></td><td><span class="substation-name">Ногинская</span><span class="substation-id">№70</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good3">3</span></td><td><span class="substation-name">Луховицкая</span><span class="substation-id">№132</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Серпуховская</span><span class="substation-id">№100</span></td><td>1</td><td><span class="pct-badge low">1,32%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Видновская</span><span class="substation-id">№93</span></td><td>2</td><td><span class="pct-badge low">1,56%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 19 июня -->
+    <div class="tab-pane" id="day-19" role="tabpanel">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="label">Всего вызовов</div><div class="value">3 157</div></div>
+            <div class="stat-card accent-green"><div class="label">Доезд до 20 мин</div><div class="value">2 669 <span class="small">84,5%</span></div></div>
+            <div class="stat-card accent-red"><div class="label">Доезд более 20 мин</div><div class="value">488 <span class="small">15,5%</span></div></div>
+            <div class="stat-card accent-orange"><div class="label">Макс. время доезда</div><div class="value">86 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-blue"><div class="label">Среднее время доезда</div><div class="value">15 <span class="small">мин</span></div></div>
+            <div class="stat-card accent-cyan"><div class="label">С редактированием</div><div class="value">674 <span class="small">21,3%</span></div></div>
+        </div>
+
+        <div class="section-title">🏥 Рейтинг подстанций (худшие) <span class="badge danger">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num top1">1</span></td><td><span class="substation-name">Наро-Фоминская</span><span class="substation-id">№2</span></td><td>38</td><td><span class="pct-badge high">66,67%</span></td></tr>
+                    <tr><td><span class="rank-num top2">2</span></td><td><span class="substation-name">Чеховская</span><span class="substation-id">№112</span></td><td>26</td><td><span class="pct-badge high">49,06%</span></td></tr>
+                    <tr><td><span class="rank-num top3">3</span></td><td><span class="substation-name">Мытищинская</span><span class="substation-id">№43</span></td><td>65</td><td><span class="pct-badge high">47,45%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Домодедовская</span><span class="substation-id">№111</span></td><td>44</td><td><span class="pct-badge high">46,81%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Волоколамская</span><span class="substation-id">№32</span></td><td>21</td><td><span class="pct-badge high">45,65%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section-title">🏆 Рейтинг лучших подстанций <span class="badge success">% &gt; 20 мин</span></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Подстанция</th><th>Вызовов</th><th>Доля &gt; 20 мин</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="rank-num good1">1</span></td><td><span class="substation-name">Купавинская</span><span class="substation-id">№73</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good2">2</span></td><td><span class="substation-name">Химкинская</span><span class="substation-id">№21</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num good3">3</span></td><td><span class="substation-name">Ногинская</span><span class="substation-id">№70</span></td><td>0</td><td><span class="pct-badge low">0%</span></td></tr>
+                    <tr><td><span class="rank-num">4</span></td><td><span class="substation-name">Воскресенская</span><span class="substation-id">№91</span></td><td>1</td><td><span class="pct-badge low">1,59%</span></td></tr>
+                    <tr><td><span class="rank-num">5</span></td><td><span class="substation-name">Видновская</span><span class="substation-id">№93</span></td><td>2</td><td><span class="pct-badge low">1,71%</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ═══ FOOTER ═══ -->
+    <footer class="footer">
+        Ситуационный Центр «Пульс 112» &bull; Анализ доездов экстренных вызовов СМП &bull; 15–19 июня 2026
+    </footer>
+
+</div>
+
+<!-- ═══ TABS SCRIPT ═══ -->
+<script>
+    (function() {
+        const tabs = document.querySelectorAll('.tab-btn');
+        const panes = {
+            15: document.getElementById('day-15'),
+            16: document.getElementById('day-16'),
+            17: document.getElementById('day-17'),
+            18: document.getElementById('day-18'),
+            19: document.getElementById('day-19'),
+        };
+
+        function activateTab(day) {
+            tabs.forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.day) === day);
+            });
+            Object.entries(panes).forEach(([key, pane]) => {
+                pane.classList.toggle('active', Number(key) === day);
+            });
+        }
+
+        tabs.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const day = Number(this.dataset.day);
+                activateTab(day);
+            });
+        });
+
+        activateTab(15);
+    })();
+</script>
+
+</body>
+</html>
